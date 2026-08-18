@@ -1,0 +1,87 @@
+// Bacc-Bot VIP — Database Schema
+// Adapted from the platform's SQL spec into Prisma models (SQLite by default,
+// switch provider to "postgresql" + set DATABASE_URL for production).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  studentId    String   @unique // used for admin-id matching (ADMIN_ID env var)
+  email        String   @unique
+  password     String // bcrypt hash
+  name         String
+  system       String   @default("normal") // normal | distracted | zero | genius | imagine
+  style        String   @default("classic")
+  points       Int      @default(0)
+  mood         String   @default("normal")
+  isAdmin      Boolean  @default(false)
+  joinDate     DateTime @default(now())
+  lastActive   DateTime @default(now())
+  streakDays   Int      @default(0)
+
+  progress        Progress[]
+  transactions    Transaction[]
+  purchasedNotes  PurchasedNote[]
+  unlockedStyles  UnlockedStyle[]
+  achievements    Achievement[]
+}
+
+model Progress {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject       String
+  unit          String
+  lesson        String
+  status        String // not_started | in_progress | completed
+  score         Int?
+  dateCompleted DateTime @default(now())
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String // earn | spend
+  amount      Int
+  description String
+  date        DateTime @default(now())
+}
+
+model PurchasedNote {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject      String
+  unit         String?
+  system       String
+  style        String
+  content      String // generated memo content (markdown/html)
+  purchaseDate DateTime @default(now())
+}
+
+model UnlockedStyle {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  system     String
+  style      String
+  unlockDate DateTime @default(now())
+
+  @@unique([userId, system, style])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement String
+  dateEarned  DateTime @default(now())
+}
